@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FOR YOU</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; background: #050505; color: #fff2f8;
+      font-family: "Courier New", Courier, monospace; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    iframe {
+      width: 100vw; height: 100vh; max-width: 560px; max-height: 100vh;
+      border: 0; background: #050505; display: block;
+    }
+    .overlay {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 20px;
+      background: #050505; cursor: pointer; z-index: 10;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .env-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+      padding: 28px 42px; border: 2px solid rgba(255, 224, 232, 0.55);
+      border-radius: 12px; background: rgba(150, 62, 92, 0.25);
+      box-shadow: 0 0 36px rgba(246, 164, 184, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .overlay:hover .env-btn { transform: scale(1.04); box-shadow: 0 0 48px rgba(250, 98, 168, 0.45); }
+    .heart { font-size: 40px; color: #ff408a; animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.16); } }
+    .label { font-size: 22px; letter-spacing: 0.22em; color: #ffeef4; font-weight: bold; }
+    .hint { font-size: 13px; letter-spacing: 0.14em; color: #f6a4b8; }
+  </style>
+</head>
+<body>
+  <iframe id="player" src="" allow="autoplay; fullscreen" allowfullscreen></iframe>
+  <div id="overlay" class="overlay" role="button" aria-label="Aç">
+    <div class="env-btn">
+      <div class="heart">&#9829;</div>
+      <div class="label">FOR YOU</div>
+      <div class="hint">A&#199;MAK &#304;&#199;&#304;N DOKUN</div>
+    </div>
+  </div>
+  <script>
+    const driveUrl = "https://drive.google.com/file/d/13S0zyYpIa3BSAVfGJ_AmTCS5tk5GkTHY/view?usp=drivesdk";
+    const overlay = document.getElementById("overlay");
+    const player = document.getElementById("player");
+    overlay.addEventListener("click", () => {
+      player.src = driveUrl.replace("/view?usp=drivesdk", "/preview");
+      overlay.classList.add("hidden");
+    });
+  </script>
+</body>
+</html>
