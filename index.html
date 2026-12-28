@@ -314,71 +314,175 @@ function drawStars(t){
   ctx.restore();
 }
 
+
 function drawEnvelope(tNow, openElapsed){
-  const bob=started?0:Math.sin(tNow*1.9)*5, cx=W*0.5, ew=Math.min(W*0.78,340), eh=ew*0.64, cy=H*0.49+bob, left=cx-ew/2, top=cy-eh/2, rad=14;
-  const openP=started?smoothstep(0,0.85,openElapsed):0, cardP=started?smoothstep(0.60,1.55,openElapsed):0, fadeOut=started?(1-smoothstep(2.05,2.70,openElapsed)):1;
-  if(fadeOut<=0.01) return;
-  if(started&&openElapsed>=2.05&&!dissolved){dissolved=true;spawnDissolve(cx,cy-eh*0.25,ew,eh);}
-  ctx.save(); ctx.globalAlpha=fadeOut;
-  const halo=ctx.createRadialGradient(cx,cy,ew*0.06,cx,cy,ew*1.05);
-  halo.addColorStop(0,'rgba(244,98,158,0.30)'); halo.addColorStop(0.55,'rgba(130,34,74,0.14)'); halo.addColorStop(1,'rgba(5,5,5,0)');
-  ctx.fillStyle=halo; ctx.fillRect(cx-ew*1.2,cy-eh*1.6,ew*2.4,eh*3.2);
+  const bob = started ? 0 : Math.sin(tNow * 1.9) * 5;
+  const cx = W * 0.5;
+  const targetW = Math.min(W * 0.78, 340);
+  const GW = 62, GH = 40;
+  const px = Math.max(3, Math.round(targetW / GW));
+  const ew = GW * px, eh = GH * px;
+  const cy = H * 0.49 + bob;
+  const left = Math.round(cx - ew / 2), top = Math.round(cy - eh / 2);
+
+  const openP = started ? smoothstep(0.0, 0.85, openElapsed) : 0;
+  const cardP = started ? smoothstep(0.60, 1.55, openElapsed) : 0;
+  const fadeOut = started ? (1 - smoothstep(2.05, 2.70, openElapsed)) : 1;
+  if(fadeOut <= 0.01) return;
+  if(started && openElapsed >= 2.05 && !dissolved){ dissolved = true; spawnDissolve(cx, cy - eh * 0.25, ew, eh); }
+
+  ctx.save();
+  ctx.globalAlpha = fadeOut;
+
+  // Ambient soft rose halo + floating pixel dust
+  const halo = ctx.createRadialGradient(cx, cy, ew * 0.08, cx, cy, ew * 1.08);
+  halo.addColorStop(0, 'rgba(244, 98, 158, 0.30)');
+  halo.addColorStop(0.55, 'rgba(130, 34, 74, 0.14)');
+  halo.addColorStop(1, 'rgba(5, 5, 5, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(cx - ew * 1.2, cy - eh * 1.6, ew * 2.4, eh * 3.2);
+
   for(const d of dust){
-    const dy=((d.y-tNow*d.spd)%1.2+1.2)%1.2-0.6, dx=d.x+Math.sin(tNow*0.9+d.ph)*0.06, alpha=(1-Math.abs(dy)/0.65)*0.55;
-    if(alpha>0){ctx.fillStyle=`rgba(255,198,224,${alpha.toFixed(3)})`;ctx.beginPath();ctx.arc(cx+dx*ew*0.72,cy+dy*eh*1.45,d.r,0,TAU);ctx.fill();}
+    const dy = ((d.y - tNow * d.spd) % 1.2 + 1.2) % 1.2 - 0.6;
+    const dx = d.x + Math.sin(tNow * 0.9 + d.ph) * 0.06;
+    const alpha = (1 - Math.abs(dy) / 0.65) * 0.58;
+    if(alpha > 0){
+      const s = Math.max(2, Math.round(d.r * 1.5));
+      ctx.fillStyle = `rgba(255, 198, 224, ${alpha.toFixed(3)})`;
+      ctx.fillRect(Math.round(cx + dx * ew * 0.72), Math.round(cy + dy * eh * 1.45), s, s);
+    }
   }
-  ctx.save(); ctx.shadowColor='rgba(235,80,145,0.38)'; ctx.shadowBlur=34; ctx.shadowOffsetY=12;
-  ctx.fillStyle='#381223'; ctx.beginPath(); ctx.roundRect(left,top,ew,eh,rad); ctx.fill(); ctx.restore();
-  const innerG=ctx.createLinearGradient(left,top,left,top+eh); innerG.addColorStop(0,'#2a0d1a'); innerG.addColorStop(1,'#541c36');
-  ctx.fillStyle=innerG; ctx.beginPath(); ctx.roundRect(left,top,ew,eh,rad); ctx.fill();
-  const flapTipY=top+lerp(eh*0.54,-eh*0.48,openP);
-  if(openP>0.48){
-    const fg=ctx.createLinearGradient(cx,flapTipY,cx,top); fg.addColorStop(0,'#8d3058'); fg.addColorStop(1,'#5e1d3a');
-    ctx.fillStyle=fg; ctx.beginPath(); ctx.moveTo(left+4,top+6); ctx.quadraticCurveTo(cx,top,left+ew-4,top+6);
-    ctx.lineTo(cx+8,flapTipY+6); ctx.quadraticCurveTo(cx,flapTipY-4,cx-8,flapTipY+6); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle='rgba(255,206,226,0.42)'; ctx.lineWidth=1.2; ctx.stroke();
+
+  const pset = (gx, gy, col) => {
+    if(gx < 0 || gx >= GW || gy < -28 || gy >= GH) return;
+    ctx.fillStyle = col;
+    ctx.fillRect(left + gx * px, top + gy * px, px, px);
+  };
+  const cornerCut = (gx, gy) => (gx===0||gx===GW-1)&&(gy===0||gy===GH-1) || (gx===0&&gy===1)||(gx===1&&gy===0)||(gx===GW-1&&gy===1)||(gx===GW-2&&gy===0)||(gx===0&&gy===GH-2)||(gx===1&&gy===GH-1)||(gx===GW-1&&gy===GH-2)||(gx===GW-2&&gy===GH-1);
+  const flapTipRow = Math.round(lerp(22, -19, openP));
+  const midX = (GW - 1) / 2;
+
+  // 1) Pixel back velvet interior
+  for(let gy=0; gy<GH; gy++) for(let gx=0; gx<GW; gx++){
+    if(cornerCut(gx,gy)) continue;
+    const sh = gy / GH;
+    pset(gx, gy, sh < 0.35 ? '#2b0c1b' : (sh < 0.7 ? '#3d1327' : '#4e1a32'));
   }
-  if(cardP>0){
-    const cw=ew*0.80, ch=eh*0.80, cardY=top+eh*0.16-cardP*eh*0.78;
-    ctx.save(); ctx.beginPath(); ctx.rect(left-30,top-eh*1.4,ew+60,eh*1.4+eh*0.96); ctx.clip();
-    ctx.save(); ctx.shadowColor='rgba(0,0,0,0.35)'; ctx.shadowBlur=18; ctx.shadowOffsetY=6;
-    const cg=ctx.createLinearGradient(cx-cw/2,cardY,cx+cw/2,cardY+ch); cg.addColorStop(0,'#fffdfb'); cg.addColorStop(0.55,'#fff2f6'); cg.addColorStop(1,'#fce4ed');
-    ctx.fillStyle=cg; ctx.beginPath(); ctx.roundRect(cx-cw/2,cardY,cw,ch,10); ctx.fill(); ctx.restore();
-    ctx.strokeStyle='rgba(214,118,152,0.50)'; ctx.lineWidth=1.1; ctx.beginPath(); ctx.roundRect(cx-cw/2+9,cardY+9,cw-18,ch-18,6); ctx.stroke();
-    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#a8285c';
-    ctx.font=`600 ${Math.max(20,Math.round(cw/9.2))}px Georgia,"Times New Roman",serif`; ctx.fillText('FOR YOU',cx,cardY+ch*0.43);
-    ctx.fillStyle='rgba(212,88,134,0.75)'; ctx.font=`${Math.max(12,Math.round(cw/19))}px Georgia,serif`; ctx.fillText('—  ♥  —',cx,cardY+ch*0.65);
+
+  // 2) Open pixel flap (drawn BEHIND rising card)
+  if(openP > 0.48){
+    for(let gy=0; gy>=flapTipRow; gy--){
+      const progress = (0 - gy) / Math.max(1, 0 - flapTipRow);
+      const halfSpan = Math.round((GW/2 - 1) * (1 - progress * 0.96));
+      for(let gx = Math.round(midX - halfSpan); gx <= Math.round(midX + halfSpan); gx++){
+        const edge = Math.abs(gx - midX) >= halfSpan - 0.5 || gy === flapTipRow;
+        if(edge) pset(gx, gy, '#ffc6da');
+        else pset(gx, gy, (gx + gy) % 2 === 0 ? '#96345c' : '#7f284b');
+      }
+    }
+  }
+
+  // 3) Luxury Pixel-bordered "FOR YOU" ivory-blush card rising from inside
+  if(cardP > 0){
+    const cw = ew * 0.80, ch = eh * 0.78;
+    const cardX = Math.round(cx - cw / 2);
+    const cardY = Math.round(top + eh * 0.16 - cardP * eh * 0.78);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left - 24, top - eh * 1.4, ew + 48, eh * 1.4 + eh * 0.96);
+    ctx.clip();
+
+    // Soft pixel drop shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillRect(cardX + px, cardY + px, cw, ch);
+    // Card body
+    const cg = ctx.createLinearGradient(cardX, cardY, cardX, cardY + ch);
+    cg.addColorStop(0, '#fffdfb'); cg.addColorStop(0.6, '#fff0f5'); cg.addColorStop(1, '#f9dce7');
+    ctx.fillStyle = cg;
+    ctx.fillRect(cardX, cardY, cw, ch);
+    // Pixel outer & inner rose-gold frames
+    ctx.strokeStyle = '#d9769c'; ctx.lineWidth = px;
+    ctx.strokeRect(cardX, cardY, cw, ch);
+    ctx.strokeStyle = 'rgba(218,116,154,0.55)'; ctx.lineWidth = Math.max(1, Math.round(px * 0.5));
+    ctx.strokeRect(cardX + px * 2, cardY + px * 2, cw - px * 4, ch - px * 4);
+
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#a8265a';
+    ctx.font = `700 ${Math.max(18, Math.round(cw / 9.2))}px ui-monospace, Menlo, Consolas, monospace`;
+    ctx.fillText('FOR YOU', cx, cardY + ch * 0.43);
+
+    // Tiny pixel heart inside card
+    const hpx = Math.max(2, Math.round(px * 0.72));
+    const hx0 = Math.round(cx - hpx * 3.5), hy0 = Math.round(cardY + ch * 0.62);
+    const heartPat = ['0110110','1111111','1111111','0111110','0011100','0001000'];
+    ctx.fillStyle = '#e84380';
+    for(let r=0;r<heartPat.length;r++) for(let c=0;c<7;c++) if(heartPat[r][c]==='1') ctx.fillRect(hx0+c*hpx, hy0+r*hpx, hpx, hpx);
     ctx.restore();
   }
-  ctx.save(); ctx.beginPath(); ctx.roundRect(left,top,ew,eh,rad); ctx.clip();
-  const lg=ctx.createLinearGradient(left,top,cx,top+eh); lg.addColorStop(0,'#7c284a'); lg.addColorStop(1,'#581a34');
-  ctx.fillStyle=lg; ctx.beginPath(); ctx.moveTo(left,top); ctx.lineTo(cx,cy+eh*0.04); ctx.lineTo(left,top+eh); ctx.closePath(); ctx.fill();
-  const rg=ctx.createLinearGradient(left+ew,top,cx,top+eh); rg.addColorStop(0,'#882d52'); rg.addColorStop(1,'#601d39');
-  ctx.fillStyle=rg; ctx.beginPath(); ctx.moveTo(left+ew,top); ctx.lineTo(cx,cy+eh*0.04); ctx.lineTo(left+ew,top+eh); ctx.closePath(); ctx.fill();
-  const bg=ctx.createLinearGradient(cx,cy-eh*0.05,cx,top+eh); bg.addColorStop(0,'#a83c67'); bg.addColorStop(0.55,'#7e294c'); bg.addColorStop(1,'#5f1c38');
-  ctx.fillStyle=bg; ctx.beginPath(); ctx.moveTo(left,top+eh); ctx.lineTo(cx-10,cy-eh*0.02); ctx.quadraticCurveTo(cx,cy-eh*0.06,cx+10,cy-eh*0.02); ctx.lineTo(left+ew,top+eh); ctx.closePath(); ctx.fill();
-  ctx.fillStyle='rgba(255,210,228,0.07)';
-  for(let py=top+12;py<top+eh;py+=12) for(let px=left+12;px<left+ew;px+=12) if((py-top)/eh>0.44||Math.abs(px-cx)>ew*0.34) ctx.fillRect(px,py,1.5,1.5);
-  ctx.strokeStyle='rgba(255,212,228,0.28)'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(left,top+eh); ctx.lineTo(cx,cy-eh*0.03); ctx.lineTo(left+ew,top+eh); ctx.stroke();
-  ctx.restore();
-  ctx.strokeStyle='rgba(255,206,226,0.48)'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.roundRect(left,top,ew,eh,rad); ctx.stroke();
-  if(openP<=0.48){
-    ctx.save(); ctx.shadowColor='rgba(0,0,0,0.35)'; ctx.shadowBlur=14; ctx.shadowOffsetY=6;
-    const fg=ctx.createLinearGradient(cx,top,cx,flapTipY); fg.addColorStop(0,'#c04b79'); fg.addColorStop(0.55,'#96345c'); fg.addColorStop(1,'#752546');
-    ctx.fillStyle=fg; ctx.beginPath(); ctx.moveTo(left+6,top+2); ctx.quadraticCurveTo(cx,top-1,left+ew-6,top+2);
-    ctx.lineTo(cx+10,flapTipY-4); ctx.quadraticCurveTo(cx,flapTipY+6,cx-10,flapTipY-4); ctx.closePath(); ctx.fill(); ctx.restore();
-    ctx.strokeStyle='rgba(255,218,232,0.50)'; ctx.lineWidth=1.2;
-    ctx.beginPath(); ctx.moveTo(left+6,top+2); ctx.lineTo(cx+10,flapTipY-4); ctx.quadraticCurveTo(cx,flapTipY+6,cx-10,flapTipY-4); ctx.lineTo(left+ew-6,top+2); ctx.stroke();
-    const sealR=Math.max(20,ew*0.088)*(started?1:(1+0.045*Math.sin(tNow*3.2))), sy=flapTipY-2;
-    ctx.save(); ctx.shadowColor='rgba(255,72,136,0.55)'; ctx.shadowBlur=18;
-    const wg=ctx.createRadialGradient(cx-sealR*0.28,sy-sealR*0.28,sealR*0.1,cx,sy,sealR);
-    wg.addColorStop(0,'#ff8cb6'); wg.addColorStop(0.45,'#e83e7c'); wg.addColorStop(1,'#9e1c4e');
-    ctx.fillStyle=wg; ctx.beginPath(); ctx.arc(cx,sy,sealR,0,TAU); ctx.fill(); ctx.restore();
-    ctx.strokeStyle='rgba(255,224,236,0.52)'; ctx.lineWidth=1.1; ctx.beginPath(); ctx.arc(cx,sy,sealR*0.78,0,TAU); ctx.stroke();
-    const hr=sealR*0.42; ctx.fillStyle='#fff0f6'; ctx.beginPath(); ctx.moveTo(cx,sy+hr*0.78);
-    ctx.bezierCurveTo(cx-hr*1.25,sy+hr*0.05,cx-hr*1.15,sy-hr*0.92,cx,sy-hr*0.28);
-    ctx.bezierCurveTo(cx+hr*1.15,sy-hr*0.92,cx+hr*1.25,sy+hr*0.05,cx,sy+hr*0.78); ctx.fill();
+
+  // 4) Front pixel envelope pocket (left, right, bottom folds with velvet dithering)
+  for(let gy=0; gy<GH; gy++) for(let gx=0; gx<GW; gx++){
+    if(cornerCut(gx,gy)) continue;
+    const dx = Math.abs(gx - midX) / (GW / 2);
+    const ny = gy / (GH - 1);
+    const inBottom = ny >= 1 - (1 - dx) * 0.52;
+    const inSide = ny >= dx * 0.96 && ny <= 1;
+    if(!inBottom && !inSide) continue;
+
+    const border = gx===0 || gx===GW-1 || gy===GH-1 || (gy===GH-2 && (gx<3||gx>GW-4));
+    const seamBottom = inBottom && Math.abs(ny - (1 - (1 - dx) * 0.52)) < 0.042;
+    const seamSide = !inBottom && Math.abs(ny - dx * 0.96) < 0.042;
+    const dither = (gx + gy) % 2 === 0;
+
+    if(border) pset(gx, gy, '#ffd0e2');
+    else if(seamBottom || seamSide) pset(gx, gy, '#e68fb2');
+    else if(inBottom){
+      const lit = 1 - (ny - 0.48) * 1.4;
+      pset(gx, gy, lit > 0.65 ? (dither ? '#b84775' : '#a83c69') : (lit > 0.35 ? (dither ? '#98335d' : '#852a4f') : (dither ? '#742244' : '#631c39')));
+    } else {
+      pset(gx, gy, gx < midX ? (dither ? '#822b4f' : '#6d2140') : (dither ? '#8f3158' : '#772546'));
+    }
   }
+
+  // Crisp top rim pixels on corners
+  for(let gx=2; gx<GW-2; gx++){
+    if(openP <= 0.48 || gx < 4 || gx > GW - 5) pset(gx, 0, '#ffd4e4');
+  }
+
+  // 5) Closed pixel front flap + pixel wax seal heart
+  if(openP <= 0.48){
+    for(let gy=0; gy<=flapTipRow; gy++){
+      const progress = gy / Math.max(1, flapTipRow);
+      const halfSpan = Math.round((GW/2 - 1) * (1 - progress * 0.92));
+      for(let gx = Math.round(midX - halfSpan); gx <= Math.round(midX + halfSpan); gx++){
+        if(gy===0 && (gx<2||gx>GW-3)) continue;
+        const distEdge = halfSpan - Math.abs(gx - midX);
+        const dither = (gx + gy) % 2 === 0;
+        if(gy === 0 || distEdge <= 0.5 || gy === flapTipRow) pset(gx, gy, '#ffd6e6');
+        else if(progress > 0.72) pset(gx, gy, dither ? '#8f2e56' : '#7d264a');
+        else if(progress > 0.35) pset(gx, gy, dither ? '#b54472' : '#a03762');
+        else pset(gx, gy, dither ? '#cb5686' : '#b84876');
+      }
+    }
+
+    // Crisp Pixel Wax Seal Disc + Embossed White Pixel Heart
+    const pulse = started ? 1 : (1 + 0.045 * Math.sin(tNow * 3.4));
+    const sr = Math.round(6.2 * pulse);
+    const sgx = Math.round(midX), sgy = flapTipRow - 1;
+    for(let dy=-sr; dy<=sr; dy++) for(let dx=-sr; dx<=sr; dx++){
+      const dist = Math.hypot(dx, dy);
+      if(dist > sr + 0.35) continue;
+      if(dist >= sr - 0.65) pset(sgx + dx, sgy + dy, '#961948');
+      else if(dx + dy < -sr * 0.45) pset(sgx + dx, sgy + dy, '#ffa6c8');
+      else if(dist < sr * 0.74) pset(sgx + dx, sgy + dy, (dx + dy < 0 ? '#f04484' : '#d62e6c'));
+      else pset(sgx + dx, sgy + dy, '#ff6ea2');
+    }
+    const hPat = ['0110110','1111111','1111111','0111110','0011100','0001000'];
+    for(let r=0; r<hPat.length; r++) for(let c=0; c<7; c++){
+      if(hPat[r][c]==='1') pset(sgx - 3 + c, sgy - 2 + r, r===0 && (c===1||c===4) ? '#ffffff' : '#ffeef5');
+    }
+  }
+
   ctx.restore();
 }
 
